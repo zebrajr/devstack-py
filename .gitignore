@@ -1,0 +1,9 @@
+# Configuration & Secret Files
+.env
+
+# Permanent Storage
+storage/
+
+# Python Things
+__pycache__/
+

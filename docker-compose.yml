@@ -1,0 +1,71 @@
+
+services:
+  database:
+    container_name: jupyter_database
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.postgres
+    volumes:
+      - ./storage/sql:/var/lib/postgresql/data
+      - ./src/sql:/docker-entrypoint-initdb.d
+    environment:
+      - POSTGRES_USER=${DB_USER:-postgres}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}
+      - POSTGRES_DB=${DB_NAME:-dfs}
+    ports:
+      - 5432:5432
+    networks:
+      - jupyter-network
+
+  notebook:
+    container_name: jupyter_notebook
+    depends_on:
+      - database
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.notebook
+    volumes:
+      - ./src/notebooks:/src
+      - ./storage/notebook:/home/jovyan/work
+    ports:
+      - 18888:8888
+    command: jupyter notebook --ip=0.0.0.0
+    environment:
+      - JUPYTER_TOKEN=${JUPYTER_TOKEN:-changeme}
+    networks:
+      - jupyter-network
+
+  streamlit:
+    container_name: jupyter_streamlit
+    depends_on:
+      - notebook
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.streamlit
+    volumes:
+      - ./src/streamlit:/src
+    ports:
+      - 18501:8501
+    command: streamlit run /src/streamlit_dashboard/streamlit_app.py --server.address=0.0.0.0
+    networks:
+      - jupyter-network
+
+  pytest:
+    container_name: jupyter_pytest
+    depends_on:
+      - database
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: dockerfiles/Dockerfile.pytest
+    volumes:
+      - ./src/pytest:/src
+    working_dir: /src
+    command: pytest -svv
+    networks:
+      - jupyter-network
+
+networks:
+  jupyter-network:
+    name: jupyter-notebook
+

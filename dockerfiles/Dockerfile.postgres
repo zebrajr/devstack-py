@@ -1,0 +1,4 @@
+FROM postgres:15-alpine
+
+RUN apk add --no-cache vim less
+ENV PAGER=less EDITOR=vim
